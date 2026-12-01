@@ -1,0 +1,24 @@
+FUENTE: Newtral
+TITULO: Estas fotos de una persona disfrazada de la Pantera Rosa en las protestas estudiantiles en Francia están generadas con IA
+FECHA: 2026-10-16
+URL: https://www.newtral.es/pantera-rosa-protestas-francia/20261016/#google_vignette
+
+Circulan en redes sociales dos fotografías supuestamente tomadas durante las protestas estudiantiles en Francia en las que aparece una persona disfrazada de la Pantera Rosa delante de un camión de la Policía francesa y junto a un grupo de manifestantes. Sin embargo, se trata de un bulo: están generadas con inteligencia artificial (IA).Las fotos. La primera imagen muestra a la persona disfrazada de la Pantera Rosa corriendo en dirección contraria de un camión de las Compañías Republicanas de Seguridad (CRS), una de las fuerzas de seguridad de la Policía Nacional de Francia, pues su escudo aparece en la parte frontal del vehículo. 
+
+Además, el camión está disparando un cañón de agua contra el individuo disfrazado.En la segunda fotografía difundida en redes sociales, la persona vestida de la Pantera Rosa aparece de pie y haciendo un corte de mangas entre un grupo de manifestantes agachados.
+
+¿Cómo determinamos que es IA? Una búsqueda de las imágenes en Google no arroja resultados de las mismas publicadas en medios de comunicación ni fuentes confiables.
+
+Por otro lado, un análisis de las fotografías de la Pantera Rosa en las protestas de Francia con la herramienta SynthID Detector concluye que estas han sido generadas con inteligencia artificial.En concreto, la herramienta determina que la foto en la que aparece el vehículo policial ha sido “creada o editada” con OpenAI y que en la otra imagen se ha hecho lo mismo utilizando la IA de Google, pues identifica marcas de SynthID en ambas fotografías.
+Asimismo, las imágenes presentan errores comunes de los contenidos creados sintéticamente. Por ejemplo, en la foto que muestra a la Pantera Rosa delante del camión de la Policía de Francia, el escudo de las CRS contiene un texto ilegible y discrepancias en el diseño respecto al emblema oficial.ndicios de inteligencia artificial que presenta la imagen viral de la Pantera Rosa en las protestas estudiantiles de Francia.Esta es nuestra metodología de trabajo. Después del proceso de verificación, y en función de los datos, otorgamos una de estas categorías:
+
+Valoración
+Engañoso
+El contenido contiene datos correctos, pero ignora elementos muy importantes o se mezcla con datos incorrectos dando una impresión diferente, imprecisa o falsa
+
+Valoración
+Falso
+El contenido es falso
+
+
+

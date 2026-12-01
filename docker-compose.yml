@@ -1,0 +1,57 @@
+services:
+
+  ollama:
+    image: ollama/ollama
+    container_name: ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama:/root/.ollama
+    restart: unless-stopped
+    # GPU NVIDIA. Si tu PC NO tiene tarjeta NVIDIA, borra desde "deploy:" hasta "capabilities: [gpu]".
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
+  qdrant:
+    image: qdrant/qdrant
+    container_name: qdrant
+    ports:
+      - "6333:6333"
+    volumes:
+      - qdrant_data:/qdrant/storage
+    restart: unless-stopped
+
+  beto-api:
+    build: ./beto-api
+    container_name: beto-api
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./modelo_beto:/app/modelo_beto
+      - ./evidencias:/app/evidencias
+      - ./scripts:/app/scripts
+    restart: unless-stopped
+
+  n8n:
+    image: docker.n8n.io/n8nio/n8n
+    container_name: n8n
+    ports:
+      - "5678:5678"
+    environment:
+      - N8N_SECURE_COOKIE=false
+    volumes:
+      - n8n_data:/home/node/.n8n
+      - ./:/files
+    restart: unless-stopped
+
+volumes:
+  ollama:
+    name: ollama
+  qdrant_data:
+  n8n_data:
+    name: n8n_data

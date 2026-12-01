@@ -1,0 +1,4 @@
+# El modelo BETO pesa 420 MB (GitHub no admite archivos de más de 100 MB).
+# Se descarga desde la carpeta de Drive del equipo (ver GUIA.md, paso 1).
+modelo_beto/
+__pycache__/

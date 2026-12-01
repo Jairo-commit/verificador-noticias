@@ -1,0 +1,137 @@
+{
+  "name": "Verificador de noticias (BETO + Qdrant + Mistral)",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Verificador de noticias",
+        "formDescription": "Pega una noticia o afirmación. BETO la clasifica, se buscan evidencias en fuentes de verificación y Mistral explica el resultado. La primera respuesta puede tardar varios minutos.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Noticia",
+              "fieldType": "textarea",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {
+          "path": "verificar-noticia"
+        }
+      },
+      "id": "a1000000-0000-4000-8000-000000000001",
+      "name": "Formulario",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [0, 0],
+      "webhookId": "b7c1e0a2-4f3d-4a51-9a2e-3f5d1c0e7a11"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://beto-api:8000/clasificar",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ text: $json.Noticia }) }}",
+        "options": {}
+      },
+      "id": "a1000000-0000-4000-8000-000000000002",
+      "name": "Clasificar con BETO",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [220, 0]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://ollama:11434/api/embed",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: 'nomic-embed-text', input: $('Formulario').first().json.Noticia }) }}",
+        "options": {
+          "timeout": 300000
+        }
+      },
+      "id": "a1000000-0000-4000-8000-000000000003",
+      "name": "Crear embedding",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [440, 0]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://qdrant:6333/collections/fact_checks/points/query",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ query: $json.embeddings[0], limit: 3, with_payload: true }) }}",
+        "options": {}
+      },
+      "id": "a1000000-0000-4000-8000-000000000004",
+      "name": "Buscar en Qdrant",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [660, 0]
+    },
+    {
+      "parameters": {
+        "jsCode": "const noticia = $('Formulario').first().json.Noticia;\nconst beto = $('Clasificar con BETO').first().json;\nconst fuentes = $('Buscar en Qdrant').first().json.result.points.map(p => ({ ...p.payload, score: p.score }));\n\nconst pct = x => (x * 100).toFixed(1) + '%';\nconst evidencias = fuentes\n  .map((f, i) => `[${i + 1}] ${f.titulo} (${f.fuente}, ${f.fecha})\\n${f.texto}`)\n  .join('\\n\\n');\n\nconst prompt = `Eres un verificador de noticias. Responde SIEMPRE en español y en máximo 6 frases.\n\nNOTICIA A VERIFICAR:\n${noticia}\n\nRESULTADO DEL CLASIFICADOR BETO: ${beto.prediction} (FAKE ${pct(beto.probabilities.FAKE)}, REAL ${pct(beto.probabilities.REAL)}, SATIRE ${pct(beto.probabilities.SATIRE)})\n\nEVIDENCIAS DE FUENTES DE VERIFICACIÓN:\n${evidencias}\n\nTAREA: Di si la noticia parece VERDADERA, FALSA o SÁTIRA. Explica por qué usando las evidencias y cítalas como [1], [2] o [3]. Indica si estás de acuerdo con BETO. Si las evidencias no hablan del tema, dilo claramente.`;\n\nreturn [{ json: { prompt, noticia, beto, fuentes } }];"
+      },
+      "id": "a1000000-0000-4000-8000-000000000005",
+      "name": "Armar prompt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [880, 0]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://ollama:11434/api/generate",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: 'mistral:7b-instruct-q4_0', prompt: $json.prompt, stream: false, keep_alive: '30m', options: { num_ctx: 2048, num_predict: 300, temperature: 0.2 } }) }}",
+        "options": {
+          "timeout": 900000
+        }
+      },
+      "id": "a1000000-0000-4000-8000-000000000006",
+      "name": "Veredicto con Mistral",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1100, 0]
+    },
+    {
+      "parameters": {
+        "jsCode": "const d = $('Armar prompt').first().json;\nconst veredicto = $json.response.trim();\nconst pct = x => (x * 100).toFixed(1) + '%';\nconst esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\n\nconst fuentesHtml = d.fuentes\n  .map((f, i) => `<li>[${i + 1}] <a href=\"${esc(f.url)}\" target=\"_blank\">${esc(f.titulo)}</a> — ${esc(f.fuente)} (${esc(f.fecha)})</li>`)\n  .join('');\n\nconst html = `<h2>Resultado</h2>\n<p><b>Noticia:</b> ${esc(d.noticia)}</p>\n<p><b>Clasificación BETO:</b> ${d.beto.prediction}<br>FAKE ${pct(d.beto.probabilities.FAKE)} · REAL ${pct(d.beto.probabilities.REAL)} · SATIRE ${pct(d.beto.probabilities.SATIRE)}</p>\n<p><b>Veredicto (Mistral):</b><br>${esc(veredicto).replace(/\\n/g, '<br>')}</p>\n<p><b>Fuentes consultadas:</b></p><ul>${fuentesHtml}</ul>`;\n\nreturn [{ json: { html, clasificacion_beto: d.beto.prediction, probabilidades: d.beto.probabilities, veredicto, fuentes: d.fuentes.map(f => ({ titulo: f.titulo, fuente: f.fuente, url: f.url, score: f.score })) } }];"
+      },
+      "id": "a1000000-0000-4000-8000-000000000007",
+      "name": "Armar respuesta",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1320, 0]
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "respondWith": "showText",
+        "responseText": "={{ $json.html }}"
+      },
+      "id": "a1000000-0000-4000-8000-000000000008",
+      "name": "Mostrar resultado",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 1,
+      "position": [1540, 0],
+      "webhookId": "c2d4f6a8-1b3d-4e5f-8a7b-9c0d1e2f3a44"
+    }
+  ],
+  "connections": {
+    "Formulario": { "main": [[{ "node": "Clasificar con BETO", "type": "main", "index": 0 }]] },
+    "Clasificar con BETO": { "main": [[{ "node": "Crear embedding", "type": "main", "index": 0 }]] },
+    "Crear embedding": { "main": [[{ "node": "Buscar en Qdrant", "type": "main", "index": 0 }]] },
+    "Buscar en Qdrant": { "main": [[{ "node": "Armar prompt", "type": "main", "index": 0 }]] },
+    "Armar prompt": { "main": [[{ "node": "Veredicto con Mistral", "type": "main", "index": 0 }]] },
+    "Veredicto con Mistral": { "main": [[{ "node": "Armar respuesta", "type": "main", "index": 0 }]] },
+    "Armar respuesta": { "main": [[{ "node": "Mostrar resultado", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1" },
+  "active": false
+}
